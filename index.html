@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ComptaSkills — Dashboard de lancement</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fffcf0;
+    --surface: #ffffff;
+    --border: #e0d5f5;
+    --accent: #cf54b4;
+    --accent2: #6b02b6;
+    --green: #2d9e6b;
+    --yellow: #c4950a;
+    --red: #c0392b;
+    --orange: #d4600a;
+    --lavender: #f0e5ff;
+    --text: #111111;
+    --text2: #444242;
+    --text3: #888080;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Nunito', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+  .logo-block h1 { font-size: 1.4rem; font-weight: 800; color: var(--accent2); letter-spacing: -0.5px; }
+  .logo-block h1 span { color: var(--accent); }
+  .logo-block p { font-size: 0.8rem; color: var(--text3); margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #last-refresh { font-size: 0.75rem; color: var(--text3); }
+  .btn-refresh { background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm); padding: 8px 16px; font-size: 0.85rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: opacity 0.2s; font-family: 'Nunito', system-ui, sans-serif; }
+  .btn-refresh:hover { opacity: 0.85; }
+  .btn-refresh.loading { opacity: 0.6; pointer-events: none; }
+  .btn-config { background: var(--lavender); color: var(--accent2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s; font-family: 'Nunito', system-ui, sans-serif; }
+  .btn-config:hover { border-color: var(--accent); }
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+  .btn-refresh.loading .spinner { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Config Banner */
+  #config-box { background: var(--surface); border: 2px solid var(--accent); border-radius: var(--radius); padding: 20px; margin-bottom: 24px; display: none; box-shadow: 0 4px 16px rgba(207,84,180,0.12); }
+  #config-box.open { display: block; }
+  #config-box h3 { font-size: 1rem; color: var(--accent2); margin-bottom: 8px; }
+  #config-box p { font-size: 0.82rem; color: var(--text2); margin-bottom: 12px; line-height: 1.5; }
+  .config-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .config-input { flex: 1; min-width: 260px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: 'Nunito', sans-serif; font-size: 0.85rem; outline: none; }
+  .config-input:focus { border-color: var(--accent); }
+  .btn-save { background: var(--accent2); color: #fff; border: none; border-radius: var(--radius-sm); padding: 10px 18px; font-weight: 700; cursor: pointer; font-family: 'Nunito', sans-serif; font-size: 0.85rem; }
+  .btn-save:hover { opacity: 0.9; }
+
+  .section-box { background: var(--surface); border-radius: var(--radius); padding: 18px 24px; margin-bottom: 24px; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(107,2,182,0.06); }
+  .section-label { font-size: 0.75rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; margin-bottom: 14px; }
+
+  .global-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .glabel { font-size: 0.85rem; color: var(--text2); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .pct { font-size: 1.8rem; font-weight: 800; color: var(--accent2); }
+  .bar-track { background: var(--lavender); border-radius: 100px; height: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 100px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+  .sub-stats { display: flex; gap: 20px; margin-top: 10px; flex-wrap: wrap; }
+  .sub-stat { font-size: 0.75rem; color: var(--text3); }
+  .sub-stat strong { color: var(--text2); }
+
+  .cats-home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .cat-home-item { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; cursor: pointer; transition: border-color 0.2s, transform 0.15s; }
+  .cat-home-item:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .cat-home-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .cat-home-name { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+  .cat-home-pct { font-size: 0.8rem; color: var(--accent2); font-weight: 800; }
+  .cat-mini-track { background: var(--lavender); border-radius: 100px; height: 5px; overflow: hidden; }
+  .cat-mini-fill { height: 100%; border-radius: 100px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.5s ease; }
+  .cat-home-counts { font-size: 0.7rem; color: var(--text3); margin-top: 4px; }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; cursor: pointer; transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s; position: relative; overflow: hidden; box-shadow: 0 1px 4px rgba(107,2,182,0.06); }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(207,84,180,0.15); }
+  .card-icon { font-size: 1.4rem; margin-bottom: 8px; }
+  .card-title { font-size: 0.75rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; margin-bottom: 8px; }
+  .card-value { font-size: 2rem; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+  .card-sub { font-size: 0.75rem; color: var(--text3); }
+  .card.green .card-value { color: var(--green); }
+  .card.yellow .card-value { color: var(--yellow); }
+  .card.red .card-value { color: var(--red); }
+  .card.purple .card-value { color: var(--accent2); }
+  .card-arrow { position: absolute; right: 16px; bottom: 16px; font-size: 1rem; color: var(--text3); transition: color 0.2s; }
+  .card:hover .card-arrow { color: var(--accent); }
+
+  .panel-overlay { position: fixed; inset: 0; background: rgba(107,2,182,0.18); z-index: 100; display: none; align-items: flex-start; justify-content: flex-end; }
+  .panel-overlay.open { display: flex; }
+  .panel { background: var(--surface); border-left: 2px solid var(--accent); width: 700px; max-width: 95vw; height: 100vh; display: flex; flex-direction: column; animation: slideIn 0.25s ease; }
+  @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } }
+  .panel-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--lavender); }
+  .panel-header h2 { font-size: 1.1rem; font-weight: 800; color: var(--accent2); }
+  .btn-close { background: none; border: none; color: var(--text3); font-size: 1.3rem; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: color 0.2s; }
+  .btn-close:hover { color: var(--accent); }
+  .panel-body { flex: 1; overflow-y: auto; padding: 20px 24px; }
+  .panel-body::-webkit-scrollbar { width: 6px; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .task-filter-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 12px; border-radius: 100px; border: 1px solid var(--border); background: none; color: var(--text2); font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.15s; font-family: 'Nunito', system-ui, sans-serif; }
+  .filter-btn.active, .filter-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .task-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  .task-table th { text-align: left; padding: 8px 10px; color: var(--text3); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 2px solid var(--border); }
+  .task-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .task-table tr:hover td { background: rgba(207,84,180,0.04); }
+  .task-table tr.critique td { background: rgba(192,57,43,0.04); }
+  .task-name { color: var(--text); font-weight: 600; }
+  .task-module { color: var(--text3); font-size: 0.72rem; margin-top: 2px; }
+  .task-note { color: var(--accent2); font-size: 0.7rem; font-style: italic; margin-top: 2px; }
+  .badge-resp { display: inline-block; background: var(--lavender); color: var(--accent2); border-radius: 4px; padding: 1px 6px; font-size: 0.68rem; font-weight: 700; margin-top: 3px; }
+  .deadline-text { color: var(--text2); white-space: nowrap; }
+  .deadline-text.retard { color: var(--red); font-weight: 700; }
+  .retard-badge { display: inline-block; background: rgba(192,57,43,0.1); color: var(--red); border-radius: 4px; padding: 1px 5px; font-size: 0.68rem; margin-top: 2px; }
+  .status-select { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 4px 8px; font-size: 0.75rem; font-family: 'Nunito', system-ui, sans-serif; font-weight: 600; cursor: pointer; outline: none; transition: border-color 0.15s; }
+  .status-select:focus { border-color: var(--accent); }
+  .status-select.saving { opacity: 0.5; pointer-events: none; }
+  .status-select[data-val="Terminé"] { color: var(--green); border-color: rgba(45,158,107,0.3); }
+  .status-select[data-val="En cours"] { color: var(--yellow); border-color: rgba(196,149,10,0.3); }
+  .status-select[data-val="Bloqué"] { color: var(--red); border-color: rgba(192,57,43,0.3); }
+
+  .retard-item { padding: 10px; border-radius: var(--radius-sm); margin-bottom: 8px; background: var(--bg); border: 1px solid rgba(192,57,43,0.25); border-left: 3px solid var(--red); }
+  .retard-item .rname { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+  .retard-item .rmeta { font-size: 0.72rem; color: var(--text3); margin-top: 2px; }
+  .retard-days { display: inline-block; background: rgba(192,57,43,0.1); color: var(--red); border-radius: 100px; padding: 2px 8px; font-size: 0.72rem; font-weight: 800; float: right; }
+
+  .deadline-section-title { font-size: 0.75rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; margin: 16px 0 8px; }
+  .deadline-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-radius: var(--radius-sm); margin-bottom: 6px; background: var(--bg); border: 1px solid var(--border); }
+  .deadline-item.critique { border-left: 3px solid var(--red); }
+  .deadline-item.urgente { border-left: 3px solid var(--orange); }
+  .deadline-item.normale { border-left: 3px solid var(--accent); }
+  .deadline-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+  .deadline-dot.red { background: var(--red); }
+  .deadline-dot.orange { background: var(--orange); }
+  .deadline-dot.purple { background: var(--accent); }
+  .deadline-info { flex: 1; min-width: 0; }
+  .deadline-task-name { font-size: 0.82rem; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .deadline-meta { font-size: 0.72rem; color: var(--text3); }
+
+  .empty-msg { text-align: center; color: var(--text3); font-size: 0.82rem; padding: 24px 0; }
+  .state-msg { text-align: center; padding: 40px; color: var(--text3); font-size: 0.85rem; }
+  .state-msg .emoji { font-size: 2rem; margin-bottom: 8px; display: block; }
+
+  #toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface); border: 1px solid var(--green); color: var(--green); padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 200; box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+  #toast.show { opacity: 1; }
+  #toast.error { border-color: var(--red); color: var(--red); }
+
+  @media (max-width: 900px) { .cards-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { body { padding: 12px; } .cards-grid { grid-template-columns: 1fr; } .panel { width: 100vw; } .cats-home-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <h1>Compta<span>Skills</span></h1>
+    <p>Tableau de bord — Lancement Passerelle Cabinet</p>
+  </div>
+  <div class="header-right">
+    <span id="last-refresh">En attente de connexion…</span>
+    <button class="btn-config" onclick="toggleConfig()">⚙️ Lien Google Sheet</button>
+    <button class="btn-refresh" id="btn-refresh" onclick="loadData()">
+      <span class="spinner" id="spinner"></span>
+      ↻ Actualiser
+    </button>
+  </div>
+</header>
+
+<div id="config-box">
+  <h3>🔗 Connecter votre Google Sheet</h3>
+  <p>Collez ci-dessous l'URL de l'application Web générée depuis votre Google Sheet (via <strong>Extensions &gt; Apps Script &gt; Déployer</strong>). Ce lien sera enregistré automatiquement sur votre appareil.</p>
+  <div class="config-row">
+    <input type="text" id="api-url-input" class="config-input" placeholder="https://script.google.com/macros/s/.../exec">
+    <button class="btn-save" onclick="saveApiUrl()">Enregistrer et charger</button>
+  </div>
+</div>
+
+<div class="section-box">
+  <div class="global-row">
+    <span class="glabel">Avancement global du lancement</span>
+    <span class="pct" id="global-pct">—</span>
+  </div>
+  <div class="bar-track"><div class="bar-fill" id="global-bar" style="width:0%"></div></div>
+  <div class="sub-stats">
+    <div class="sub-stat"><strong id="nb-done">—</strong> terminées</div>
+    <div class="sub-stat"><strong id="nb-inprogress">—</strong> en cours</div>
+    <div class="sub-stat"><strong id="nb-blocked">—</strong> bloquées</div>
+    <div class="sub-stat"><strong id="nb-todo">—</strong> à faire</div>
+    <div class="sub-stat"><strong id="nb-total">—</strong> tâches au total</div>
+  </div>
+</div>
+
+<div class="section-box">
+  <div class="section-label">Avancement par catégorie (cliquez pour filtrer)</div>
+  <div class="cats-home-grid" id="cats-home-grid">
+    <div class="state-msg"><span class="emoji">⏳</span>Cliquez sur « ⚙️ Lien Google Sheet » pour connecter vos données</div>
+  </div>
+</div>
+
+<div class="cards-grid">
+  <div class="card" id="card-retard-el" onclick="openPanel('retard')">
+    <div class="card-icon">⏰</div>
+    <div class="card-title">Tâches en retard</div>
+    <div class="card-value" id="card-retard">—</div>
+    <div class="card-sub" id="card-retard-sub">tâches dépassées</div>
+    <span class="card-arrow">›</span>
+  </div>
+  <div class="card yellow" onclick="openPanel('deadlines')">
+    <div class="card-icon">📅</div>
+    <div class="card-title">Deadlines à 7 jours</div>
+    <div class="card-value" id="card-7j">—</div>
+    <div class="card-sub">tâches à traiter cette semaine</div>
+    <span class="card-arrow">›</span>
+  </div>
+  <div class="card purple" onclick="openPanel('toutes')">
+    <div class="card-icon">📋</div>
+    <div class="card-title">Toutes les tâches</div>
+    <div class="card-value" id="card-total">—</div>
+    <div class="card-sub">voir la liste complète</div>
+    <span class="card-arrow">›</span>
+  </div>
+</div>
+
+<div class="panel-overlay" id="panel-overlay" onclick="closePanel(event)">
+  <div class="panel">
+    <div class="panel-header">
+      <h2 id="panel-title">Détail</h2>
+      <button class="btn-close" onclick="closePanelDirect()">✕</button>
+    </div>
+    <div class="panel-body" id="panel-body"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const DEFAULT_API_URL = "";
+
+let allTasks = [], currentPanel = null;
+const today = new Date(); today.setHours(0,0,0,0);
+
+function getApiUrl() {
+  return localStorage.getItem("comptaskills_api_url") || DEFAULT_API_URL;
+}
+
+function toggleConfig() {
+  const box = document.getElementById("config-box");
+  box.classList.toggle("open");
+  document.getElementById("api-url-input").value = getApiUrl();
+}
+
+function saveApiUrl() {
+  const val = document.getElementById("api-url-input").value.trim();
+  if (!val || !val.startsWith("https://script.google.com/")) {
+    showToast("Veuillez entrer une URL Google Apps Script valide", true);
+    return;
+  }
+  localStorage.setItem("comptaskills_api_url", val);
+  document.getElementById("config-box").classList.remove("open");
+  loadData();
+}
+
+function formatDateFR(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso + "T00:00:00");
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'numeric'});
+}
+
+function daysFromToday(iso) {
+  if (!iso) return null;
+  const d = new Date(iso + "T00:00:00");
+  if (isNaN(d.getTime())) return null;
+  return Math.floor((d - today) / 86400000);
+}
+
+function escH(s) {
+  return String(s||"").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg, isError) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "show" + (isError ? " error" : "");
+  setTimeout(() => { t.className = ""; }, 3000);
+}
+
+function normalizeDate(val) {
+  if (!val) return null;
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+  const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return null;
+}
+
+function normalizeCritique(val) {
+  const s = String(val||"").trim().toUpperCase();
+  return (val === true || s === "OUI" || s === "TRUE" || s === "__YES__" || s === "1");
+}
+
+async function loadData() {
+  const apiUrl = getApiUrl();
+  if (!apiUrl) {
+    document.getElementById("config-box").classList.add("open");
+    document.getElementById("last-refresh").textContent = "Configuration requise";
+    return;
+  }
+
+  const btn = document.getElementById("btn-refresh");
+  btn.classList.add("loading");
+  document.getElementById("spinner").style.display = "block";
+  document.getElementById("last-refresh").textContent = "Synchronisation…";
+
+  try {
+    const response = await fetch(apiUrl);
+    if (!response.ok) throw new Error("Erreur HTTP " + response.status);
+    const rows = await response.json();
+    
+    allTasks = rows.map(r => ({
+      rowIndex:    r.rowIndex,
+      id:          r["ID"] || r.rowIndex,
+      tache:       r["Tâche"] || "—",
+      categorie:   r["Catégorie"] || "Autre",
+      module:      r["Module / Bloc"] || "—",
+      sousModule:  r["Sous-module / Section"] || "—",
+      responsable: r["Responsable"] || "",
+      outil:       r["Outil / Connecteur"] || "",
+      statut:      r["Statut"] || "À faire",
+      deadline:    normalizeDate(r["Deadline"]),
+      critique:    normalizeCritique(r["Critique"]),
+      notes:       r["Notes"] || ""
+    })).filter(t => t.tache && t.tache !== "—");
+
+    renderDashboard();
+    document.getElementById("last-refresh").textContent = "Mis à jour à " + new Date().toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) + " · " + allTasks.length + " tâches";
+    if (currentPanel) openPanel(currentPanel);
+    showToast("✓ " + allTasks.length + " tâches synchronisées");
+  } catch(e) {
+    document.getElementById("last-refresh").textContent = "Erreur de connexion";
+    showToast("Impossible de lire le Google Sheet", true);
+    console.error(e);
+  } finally {
+    btn.classList.remove("loading");
+    document.getElementById("spinner").style.display = "none";
+  }
+}
+
+async function updateStatut(rowIndex, newStatut, selectEl) {
+  const apiUrl = getApiUrl();
+  if (!apiUrl) return;
+
+  selectEl.classList.add("saving");
+  try {
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "updateStatut", rowIndex: rowIndex, statut: newStatut })
+    });
+    const res = await response.json();
+    if (res.status !== "success") throw new Error(res.message || "Erreur serveur");
+
+    const t = allTasks.find(t => t.rowIndex === rowIndex);
+    if (t) t.statut = newStatut;
+    selectEl.dataset.val = newStatut;
+    selectEl.classList.remove("saving");
+    showToast("✓ Statut enregistré dans Google Sheets");
+    renderDashboard();
+    if (currentPanel) openPanel(currentPanel);
+  } catch(e) {
+    selectEl.classList.remove("saving");
+    showToast("Erreur lors de la mise à jour", true);
+    console.error(e);
+  }
+}
+
+function renderDashboard() {
+  const done       = allTasks.filter(t => t.statut === "Terminé").length;
+  const inprogress = allTasks.filter(t => t.statut === "En cours").length;
+  const blocked    = allTasks.filter(t => t.statut === "Bloqué").length;
+  const todo       = allTasks.filter(t => t.statut === "À faire").length;
+  const total      = allTasks.length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+
+  document.getElementById("global-pct").textContent = pct + "%";
+  document.getElementById("global-bar").style.width = pct + "%";
+  document.getElementById("nb-done").textContent = done;
+  document.getElementById("nb-inprogress").textContent = inprogress;
+  document.getElementById("nb-blocked").textContent = blocked;
+  document.getElementById("nb-todo").textContent = todo;
+  document.getElementById("nb-total").textContent = total;
+  document.getElementById("card-total").textContent = total;
+
+  const retards = allTasks.filter(t => t.statut !== "Terminé" && t.deadline && daysFromToday(t.deadline) < 0);
+  const nbR = retards.length;
+  document.getElementById("card-retard").textContent = nbR;
+  document.getElementById("card-retard-sub").textContent = nbR === 0 ? "Aucun retard 🎉" : nbR === 1 ? "tâche dépassée" : "tâches dépassées";
+  document.getElementById("card-retard-el").className = "card " + (nbR === 0 ? "green" : nbR <= 3 ? "yellow" : "red");
+
+  const in7 = allTasks.filter(t => {
+    if (t.statut === "Terminé" || !t.deadline) return false;
+    const d = daysFromToday(t.deadline);
+    return d >= 0 && d <= 7;
+  });
+  document.getElementById("card-7j").textContent = in7.length;
+
+  const cats = {};
+  allTasks.forEach(t => {
+    const k = t.categorie || "Autre";
+    if (!cats[k]) cats[k] = {done:0, inprogress:0, blocked:0, todo:0, total:0};
+    cats[k].total++;
+    if (t.statut === "Terminé") cats[k].done++;
+    else if (t.statut === "En cours") cats[k].inprogress++;
+    else if (t.statut === "Bloqué") cats[k].blocked++;
+    else cats[k].todo++;
+  });
+
+  let html = "";
+  for (const [cat, data] of Object.entries(cats)) {
+    const p = data.total ? Math.round((data.done / data.total) * 100) : 0;
+    html += `<div class="cat-home-item" onclick="openCategoryPanel('${escH(cat)}')">
+      <div class="cat-home-header"><span class="cat-home-name">${escH(cat)}</span><span class="cat-home-pct">${p}%</span></div>
+      <div class="cat-mini-track"><div class="cat-mini-fill" style="width:${p}%"></div></div>
+      <div class="cat-home-counts">${data.done} terminées · ${data.inprogress} en cours${data.blocked ? " · " + data.blocked + " bloquées" : ""} · ${data.todo} à faire · ${data.total} total</div>
+    </div>`;
+  }
+  document.getElementById("cats-home-grid").innerHTML = html || '<div class="empty-msg">Aucune donnée trouvée dans le tableur</div>';
+}
+
+function statusSelect(t) {
+  return `<select class="status-select" data-val="${escH(t.statut)}" onchange="updateStatut(${t.rowIndex}, this.value, this)">
+    <option${t.statut === "À faire" ? " selected" : ""}>À faire</option>
+    <option${t.statut === "En cours" ? " selected" : ""}>En cours</option>
+    <option${t.statut === "Bloqué" ? " selected" : ""}>Bloqué</option>
+    <option${t.statut === "Terminé" ? " selected" : ""}>Terminé</option>
+  </select>`;
+}
+
+function renderTaskTable(tasks) {
+  if (!tasks.length) return '<div class="empty-msg">Aucune tâche</div>';
+  let html = `<table class="task-table"><thead><tr><th>Tâche</th><th>Catégorie</th><th>Deadline</th><th>Statut</th></tr></thead><tbody>`;
+  tasks.forEach(t => {
+    const diff = daysFromToday(t.deadline);
+    const isR = t.statut !== "Terminé" && t.deadline && diff < 0;
+    const dl = t.deadline
+      ? `<span class="deadline-text${isR ? " retard" : ""}">${formatDateFR(t.deadline)}</span>${isR ? `<br><span class="retard-badge">${Math.abs(diff)}j de retard</span>` : ""}`
+      : '<span style="color:var(--text3)">—</span>';
+    html += `<tr class="${t.critique ? "critique" : ""}">
+      <td>
+        <div class="task-name">${t.critique ? "🔴 " : ""}${escH(t.tache)}</div>
+        <div class="task-module">${escH(t.sousModule !== "—" ? t.sousModule : t.module)}</div>
+        ${t.responsable ? `<span class="badge-resp">👤 ${escH(t.responsable)}</span>` : ""}
+        ${t.notes ? `<div class="task-note">📝 ${escH(t.notes)}</div>` : ""}
+      </td>
+      <td style="color:var(--text2);font-size:0.78rem">${escH(t.categorie)}</td>
+      <td>${dl}</td><td>${statusSelect(t)}</td>
+    </tr>`;
+  });
+  return html + "</tbody></table>";
+}
+
+function openPanel(type) {
+  currentPanel = type;
+  document.getElementById("panel-overlay").classList.add("open");
+  if (type === "retard") { document.getElementById("panel-title").textContent = "Tâches en retard"; renderRetardPanel(); }
+  else if (type === "deadlines") { document.getElementById("panel-title").textContent = "Deadlines à 7 jours"; renderDeadlinesPanel(); }
+  else if (type === "toutes") { document.getElementById("panel-title").textContent = "Toutes les tâches"; renderToutesPanel(); }
+}
+
+function openCategoryPanel(catName) {
+  currentPanel = "cat_" + catName;
+  document.getElementById("panel-overlay").classList.add("open");
+  document.getElementById("panel-title").textContent = "Catégorie : " + catName;
+  const filtered = allTasks.filter(t => t.categorie === catName);
+  document.getElementById("panel-body").innerHTML = `<div style="margin-bottom:12px; font-size:0.8rem; color:var(--text3)">${filtered.length} tâche(s) dans cette catégorie</div>` + renderTaskTable(filtered);
+}
+
+function closePanel(e) { if (e.target === document.getElementById("panel-overlay")) closePanelDirect(); }
+function closePanelDirect() { document.getElementById("panel-overlay").classList.remove("open"); currentPanel = null; }
+
+function renderToutesPanel() {
+  const cats = Array.from(new Set(allTasks.map(t => t.categorie))).sort();
+  let filterBtns = `<button class="filter-btn active" onclick="filterTasks(this,'Tous')">Toutes</button>`;
+  filterBtns += `<button class="filter-btn" onclick="filterTasks(this,'Toi seule')">👤 Toi seule</button>`;
+  cats.forEach(c => {
+    filterBtns += `<button class="filter-btn" onclick="filterTasks(this,'cat_${escH(c)}')">${escH(c)}</button>`;
+  });
+
+  document.getElementById("panel-body").innerHTML = `<div class="task-filter-row">${filterBtns}</div><div id="tasks-container">${renderTaskTable(allTasks)}</div>`;
+}
+
+function filterTasks(btn, filter) {
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  let filtered = allTasks;
+  if (filter === "Toi seule") {
+    filtered = allTasks.filter(t => t.responsable === "Toi seule");
+  } else if (filter.startsWith("cat_")) {
+    const catName = filter.replace("cat_", "");
+    filtered = allTasks.filter(t => t.categorie === catName);
+  }
+  document.getElementById("tasks-container").innerHTML = renderTaskTable(filtered);
+}
+
+function renderRetardPanel() {
+  const retards = allTasks.filter(t => t.statut !== "Terminé" && t.deadline && daysFromToday(t.deadline) < 0).sort((a,b) => a.deadline < b.deadline ? -1 : 1);
+  let html = "";
+  if (!retards.length) { html = '<div class="empty-msg">🎉 Aucune tâche en retard !</div>'; }
+  else {
+    html += `<div style="color:var(--text3);font-size:0.8rem;margin-bottom:16px;">${retards.length} tâche${retards.length > 1 ? "s" : ""} dépassée${retards.length > 1 ? "s" : ""}</div>`;
+    retards.forEach(t => {
+      const diff = Math.abs(daysFromToday(t.deadline));
+      html += `<div class="retard-item"><span class="retard-days">${diff}j de retard</span>
+        <div class="rname">${t.critique ? "🔴 " : ""}${escH(t.tache)}</div>
+        <div class="rmeta">${escH(t.categorie)}${t.module !== "—" ? " · " + escH(t.module) : ""} · Prévu le ${formatDateFR(t.deadline)}</div>
+        <div style="margin-top:8px">${statusSelect(t)}</div></div>`;
+    });
+  }
+  document.getElementById("panel-body").innerHTML = html;
+}
+
+function renderDeadlinesPanel() {
+  const upcoming = allTasks.filter(t => {
+    if (t.statut === "Terminé" || !t.deadline) return false;
+    const d = daysFromToday(t.deadline); return d >= 0 && d <= 7;
+  }).sort((a,b) => a.deadline < b.deadline ? -1 : 1);
+  let html = "";
+  if (!upcoming.length) { html = '<div class="empty-msg">Aucune deadline dans les 7 prochains jours</div>'; }
+  else {
+    const byDay = {};
+    upcoming.forEach(t => { if (!byDay[t.deadline]) byDay[t.deadline] = []; byDay[t.deadline].push(t); });
+    for (const [key, items] of Object.entries(byDay)) {
+      const diff = daysFromToday(key);
+      const d = new Date(key + "T00:00:00");
+      const label = diff === 0 ? "Aujourd'hui" : diff === 1 ? "Demain" : d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"});
+      html += `<div class="deadline-section-title">${label}${diff > 1 ? ` (dans ${diff}j)` : ""}</div>`;
+      items.forEach(t => {
+        const cls = t.critique ? "critique" : diff <= 2 ? "urgente" : "normale";
+        const dot = t.critique ? "red" : diff <= 2 ? "orange" : "purple";
+        html += `<div class="deadline-item ${cls}"><div class="deadline-dot ${dot}"></div>
+          <div class="deadline-info">
+            <div class="deadline-task-name">${t.critique ? "🔴 " : ""}${escH(t.tache)}</div>
+            <div class="deadline-meta">${escH(t.categorie)}${t.module !== "—" ? " · " + escH(t.module) : ""}${t.responsable ? " · " + escH(t.responsable) : ""}</div>
+            <div style="margin-top:6px">${statusSelect(t)}</div>
+          </div></div>`;
+      });
+    }
+  }
+  document.getElementById("panel-body").innerHTML = html;
+}
+
+loadData();
+</script>
+</body>
+</html>
