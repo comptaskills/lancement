@@ -99,9 +99,12 @@
   .panel-body::-webkit-scrollbar { width: 6px; }
   .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
-  .task-filter-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-group-label { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text3); margin-bottom: 6px; }
+  .task-filter-row { display: flex; gap: 7px; margin-bottom: 14px; flex-wrap: wrap; }
   .filter-btn { padding: 5px 12px; border-radius: 100px; border: 1px solid var(--border); background: none; color: var(--text2); font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.15s; font-family: 'Nunito', system-ui, sans-serif; }
   .filter-btn.active, .filter-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .filter-btn.status-btn.active { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+
   .task-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
   .task-table th { text-align: left; padding: 8px 10px; color: var(--text3); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 2px solid var(--border); }
   .task-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -239,6 +242,8 @@
 const DEFAULT_API_URL = "";
 
 let allTasks = [], currentPanel = null;
+let activeScopeFilter = "Tous"; // "Tous" | "Toi seule" | "cat_<nom>"
+let activeStatusFilter = "Tous"; // "Tous" | "En cours" | "À faire" | "Bloqué" | "Terminé"
 const today = new Date(); today.setHours(0,0,0,0);
 
 function getApiUrl() {
@@ -439,7 +444,7 @@ function statusSelect(t) {
 }
 
 function renderTaskTable(tasks) {
-  if (!tasks.length) return '<div class="empty-msg">Aucune tâche</div>';
+  if (!tasks.length) return '<div class="empty-msg">Aucune tâche ne correspond à ce filtre</div>';
   let html = `<table class="task-table"><thead><tr><th>Tâche</th><th>Catégorie</th><th>Deadline</th><th>Statut</th></tr></thead><tbody>`;
   tasks.forEach(t => {
     const diff = daysFromToday(t.deadline);
@@ -466,11 +471,18 @@ function openPanel(type) {
   document.getElementById("panel-overlay").classList.add("open");
   if (type === "retard") { document.getElementById("panel-title").textContent = "Tâches en retard"; renderRetardPanel(); }
   else if (type === "deadlines") { document.getElementById("panel-title").textContent = "Deadlines à 7 jours"; renderDeadlinesPanel(); }
-  else if (type === "toutes") { document.getElementById("panel-title").textContent = "Toutes les tâches"; renderToutesPanel(); }
+  else if (type === "toutes") {
+    activeScopeFilter = "Tous";
+    activeStatusFilter = "Tous";
+    document.getElementById("panel-title").textContent = "Toutes les tâches";
+    renderToutesPanel();
+  }
 }
 
 function openCategoryPanel(catName) {
   currentPanel = "cat_" + catName;
+  activeScopeFilter = "cat_" + catName;
+  activeStatusFilter = "Tous";
   document.getElementById("panel-overlay").classList.add("open");
   document.getElementById("panel-title").textContent = "Catégorie : " + catName;
   const filtered = allTasks.filter(t => t.categorie === catName);
@@ -480,28 +492,70 @@ function openCategoryPanel(catName) {
 function closePanel(e) { if (e.target === document.getElementById("panel-overlay")) closePanelDirect(); }
 function closePanelDirect() { document.getElementById("panel-overlay").classList.remove("open"); currentPanel = null; }
 
-function renderToutesPanel() {
-  const cats = Array.from(new Set(allTasks.map(t => t.categorie))).sort();
-  let filterBtns = `<button class="filter-btn active" onclick="filterTasks(this,'Tous')">Toutes</button>`;
-  filterBtns += `<button class="filter-btn" onclick="filterTasks(this,'Toi seule')">👤 Toi seule</button>`;
-  cats.forEach(c => {
-    filterBtns += `<button class="filter-btn" onclick="filterTasks(this,'cat_${escH(c)}')">${escH(c)}</button>`;
-  });
-
-  document.getElementById("panel-body").innerHTML = `<div class="task-filter-row">${filterBtns}</div><div id="tasks-container">${renderTaskTable(allTasks)}</div>`;
+function getFilteredToutesTasks() {
+  let list = allTasks;
+  if (activeScopeFilter === "Toi seule") {
+    list = list.filter(t => t.responsable === "Toi seule");
+  } else if (activeScopeFilter.startsWith("cat_")) {
+    const catName = activeScopeFilter.replace("cat_", "");
+    list = list.filter(t => t.categorie === catName);
+  }
+  if (activeStatusFilter !== "Tous") {
+    list = list.filter(t => t.statut === activeStatusFilter);
+  }
+  return list;
 }
 
-function filterTasks(btn, filter) {
-  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  let filtered = allTasks;
-  if (filter === "Toi seule") {
-    filtered = allTasks.filter(t => t.responsable === "Toi seule");
-  } else if (filter.startsWith("cat_")) {
-    const catName = filter.replace("cat_", "");
-    filtered = allTasks.filter(t => t.categorie === catName);
-  }
+function applyToutesFilters() {
+  document.querySelectorAll(".scope-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.scope === activeScopeFilter);
+  });
+  document.querySelectorAll(".status-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.status === activeStatusFilter);
+  });
+  const filtered = getFilteredToutesTasks();
+  document.getElementById("tasks-count-label").textContent = `${filtered.length} tâche${filtered.length > 1 ? "s" : ""} affichée${filtered.length > 1 ? "s" : ""}`;
   document.getElementById("tasks-container").innerHTML = renderTaskTable(filtered);
+}
+
+function setScopeFilter(scope) {
+  activeScopeFilter = scope;
+  applyToutesFilters();
+}
+
+function setStatusFilter(status) {
+  activeStatusFilter = status;
+  applyToutesFilters();
+}
+
+function renderToutesPanel() {
+  const cats = Array.from(new Set(allTasks.map(t => t.categorie))).sort();
+  const statuses = ["Tous", "En cours", "À faire", "Bloqué", "Terminé"];
+
+  let statusBtns = statuses.map(st => {
+    const label = st === "En cours" ? "⚡ En cours" : st === "Tous" ? "Tous statuts" : escH(st);
+    const activeClass = activeStatusFilter === st ? " active" : "";
+    return `<button class="filter-btn status-btn${activeClass}" data-status="${escH(st)}" onclick="setStatusFilter('${escH(st)}')">${label}</button>`;
+  }).join("");
+
+  let scopeBtns = `<button class="filter-btn scope-btn${activeScopeFilter === "Tous" ? " active" : ""}" data-scope="Tous" onclick="setScopeFilter('Tous')">Toutes</button>`;
+  scopeBtns += `<button class="filter-btn scope-btn${activeScopeFilter === "Toi seule" ? " active" : ""}" data-scope="Toi seule" onclick="setScopeFilter('Toi seule')">👤 Toi seule</button>`;
+  cats.forEach(c => {
+    const sc = "cat_" + c;
+    const activeClass = activeScopeFilter === sc ? " active" : "";
+    scopeBtns += `<button class="filter-btn scope-btn${activeClass}" data-scope="${escH(sc)}" onclick="setScopeFilter('${escH(sc)}')">${escH(c)}</button>`;
+  });
+
+  const filtered = getFilteredToutesTasks();
+
+  document.getElementById("panel-body").innerHTML = `
+    <div class="filter-group-label">Filtrer par statut</div>
+    <div class="task-filter-row">${statusBtns}</div>
+    <div class="filter-group-label">Filtrer par périmètre / catégorie</div>
+    <div class="task-filter-row">${scopeBtns}</div>
+    <div id="tasks-count-label" style="margin-bottom:10px;font-size:0.76rem;color:var(--text3);font-weight:700;">${filtered.length} tâche${filtered.length > 1 ? "s" : ""} affichée${filtered.length > 1 ? "s" : ""}</div>
+    <div id="tasks-container">${renderTaskTable(filtered)}</div>
+  `;
 }
 
 function renderRetardPanel() {
